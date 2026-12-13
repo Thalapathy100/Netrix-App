@@ -1,4 +1,4 @@
-name: Build Netrix Signed Release APK
+name: Build Netrix Simple User APK
 on:
   push:
     branches: [ "main" ]
@@ -12,7 +12,7 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Organize, Keystore & Clean Rewrite
+      - name: Organize, Keystore & Simple 3-Box User UI
         run: |
           mkdir -p app/src/main/java/com/nikhil/netrix app/src/main/res/layout app/src/main/res/xml
           mv *.kt app/src/main/java/com/nikhil/netrix/ 2>/dev/null || true
@@ -20,6 +20,300 @@ jobs:
           mv activity_*.xml app/src/main/res/layout/ 2>/dev/null || true
           mv accessibility_config.xml device_admin_policies.xml app/src/main/res/xml/ 2>/dev/null || true
           keytool -genkey -v -keystore app/netrix-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias netrix -storepass Netrix@2026 -keypass Netrix@2026 -dname "CN=Nikhil Sai, OU=Security, O=Netrix, L=Hyderabad, ST=Telangana, C=IN"
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="#0D1117"
+              android:fillViewport="true">
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical"
+                  android:padding="22dp">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="NETRIX SHIELD"
+                      android:textColor="#38BDF8"
+                      android:textSize="26sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/tvStatus"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="6dp"
+                      android:layout_marginBottom="20dp"
+                      android:text="Status: Protection Inactive"
+                      android:textColor="#F87171"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="1. Emergency / Family Mobile Number"
+                      android:textColor="#E2E8F0"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <EditText
+                      android:id="@+id/etEmergencyPhone"
+                      android:layout_width="match_parent"
+                      android:layout_height="52dp"
+                      android:layout_marginTop="6dp"
+                      android:layout_marginBottom="16dp"
+                      android:background="#161B22"
+                      android:hint="+91XXXXXXXXXX"
+                      android:inputType="phone"
+                      android:paddingHorizontal="14dp"
+                      android:textColor="#FFFFFF"
+                      android:textColorHint="#64748B" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="2. Your Gmail ID (For Intruder Selfie &amp; Map)"
+                      android:textColor="#E2E8F0"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <EditText
+                      android:id="@+id/etOwnerEmail"
+                      android:layout_width="match_parent"
+                      android:layout_height="52dp"
+                      android:layout_marginTop="6dp"
+                      android:layout_marginBottom="16dp"
+                      android:background="#161B22"
+                      android:hint="yourname@gmail.com"
+                      android:inputType="textEmailAddress"
+                      android:paddingHorizontal="14dp"
+                      android:textColor="#FFFFFF"
+                      android:textColorHint="#64748B" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="3. 4-Digit Secret PIN"
+                      android:textColor="#E2E8F0"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <EditText
+                      android:id="@+id/etSecretPin"
+                      android:layout_width="match_parent"
+                      android:layout_height="52dp"
+                      android:layout_marginTop="6dp"
+                      android:layout_marginBottom="24dp"
+                      android:background="#161B22"
+                      android:hint="Enter 4+ digit PIN"
+                      android:inputType="numberPassword"
+                      android:maxLength="8"
+                      android:paddingHorizontal="14dp"
+                      android:textColor="#FFFFFF"
+                      android:textColorHint="#64748B" />
+
+                  <Button
+                      android:id="@+id/btnActivateShield"
+                      android:layout_width="match_parent"
+                      android:layout_height="56dp"
+                      android:backgroundTint="#0284C7"
+                      android:text="ACTIVATE NETRIX PROTECTION"
+                      android:textColor="#FFFFFF"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnTestAlert"
+                      android:layout_width="match_parent"
+                      android:layout_height="50dp"
+                      android:layout_marginTop="12dp"
+                      android:backgroundTint="#1E293B"
+                      android:text="SEND TEST ALERT TO MY GMAIL"
+                      android:textColor="#38BDF8"
+                      android:textSize="13sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnFakePowerGuard"
+                      android:layout_width="match_parent"
+                      android:layout_height="50dp"
+                      android:layout_marginTop="10dp"
+                      android:backgroundTint="#1E293B"
+                      android:text="ENABLE FAKE POWER-OFF GUARD (OPTIONAL)"
+                      android:textColor="#CBD5E1"
+                      android:textSize="12sp" />
+
+                  <TextView
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="18dp"
+                      android:text="Tap Activate and click Allow / Activate on the popups to enable anti-theft protection."
+                      android:textColor="#94A3B8"
+                      android:textSize="12sp" />
+              </LinearLayout>
+          </ScrollView>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/nikhil/netrix/MainActivity.kt
+          package com.nikhil.netrix
+          import android.Manifest
+          import android.app.admin.DevicePolicyManager
+          import android.content.ComponentName
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.PowerManager
+          import android.provider.Settings
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.app.ActivityCompat
+          import androidx.core.content.ContextCompat
+
+          class MainActivity : AppCompatActivity() {
+              private lateinit var etPhone: EditText
+              private lateinit var etEmail: EditText
+              private lateinit var etPin: EditText
+              private lateinit var tvStatus: TextView
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  etPhone = findViewById(R.id.etEmergencyPhone)
+                  etEmail = findViewById(R.id.etOwnerEmail)
+                  etPin = findViewById(R.id.etSecretPin)
+                  tvStatus = findViewById(R.id.tvStatus)
+
+                  val prefs = SecureVault.getPrefs(this)
+                  etPhone.setText(prefs.getString("alt_phone", ""))
+                  etEmail.setText(prefs.getString("receiver_email", ""))
+                  etPin.setText(prefs.getString("secret_pin", ""))
+                  refreshStatus()
+
+                  findViewById<Button>(R.id.btnActivateShield).setOnClickListener {
+                      val phone = etPhone.text.toString().trim()
+                      val email = etEmail.text.toString().trim()
+                      val pin = etPin.text.toString().trim()
+
+                      if (phone.length < 10 || !email.contains("@") || pin.length < 4) {
+                          Toast.makeText(this, "Enter valid Mobile Number, Gmail & 4-digit PIN", Toast.LENGTH_SHORT).show()
+                          return@setOnClickListener
+                      }
+
+                      prefs.edit()
+                          .putString("alt_phone", phone)
+                          .putString("receiver_email", email)
+                          .putString("secret_pin", pin)
+                          .putBoolean("shield_active", true)
+                          .apply()
+
+                      refreshStatus()
+                      runGuidedPermissionChain()
+                  }
+
+                  findViewById<Button>(R.id.btnTestAlert).setOnClickListener {
+                      val email = etEmail.text.toString().trim()
+                      if (!email.contains("@")) {
+                          Toast.makeText(this, "Enter your Gmail ID and Activate first", Toast.LENGTH_SHORT).show()
+                          return@setOnClickListener
+                      }
+                      prefs.edit().putString("receiver_email", email).apply()
+                      Toast.makeText(this, "Sending test alert to $email...", Toast.LENGTH_SHORT).show()
+                      AlertDispatcher.dispatchAlert(this, "Test Alert - Netrix Shield Active", null)
+                  }
+
+                  findViewById<Button>(R.id.btnFakePowerGuard).setOnClickListener {
+                      startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                  }
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  refreshStatus()
+              }
+
+              private fun refreshStatus() {
+                  val active = SecureVault.getPrefs(this).getBoolean("shield_active", false)
+                  if (active) {
+                      tvStatus.text = "Status: NETRIX SHIELD ACTIVE & PROTECTED"
+                      tvStatus.setTextColor(0xFF4ADE80.toInt())
+                  } else {
+                      tvStatus.text = "Status: Protection Inactive"
+                      tvStatus.setTextColor(0xFFF87171.toInt())
+                  }
+              }
+
+              private fun runGuidedPermissionChain() {
+                  val needed = mutableListOf(
+                      Manifest.permission.CAMERA,
+                      Manifest.permission.ACCESS_FINE_LOCATION,
+                      Manifest.permission.ACCESS_COARSE_LOCATION,
+                      Manifest.permission.SEND_SMS,
+                      Manifest.permission.RECEIVE_SMS,
+                      Manifest.permission.READ_PHONE_STATE
+                  )
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      needed.add(Manifest.permission.POST_NOTIFICATIONS)
+                  }
+                  val missing = needed.filter {
+                      ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+                  }
+                  if (missing.isNotEmpty()) {
+                      ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
+                      return
+                  }
+                  proceedToSystemGuards()
+              }
+
+              override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+                  if (requestCode == 101) {
+                      proceedToSystemGuards()
+                  }
+              }
+
+              private fun proceedToSystemGuards() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                      ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                      Toast.makeText(this, "Select 'Allow all the time' for theft tracking", Toast.LENGTH_LONG).show()
+                      ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 102)
+                      return
+                  }
+                  val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+                  val adminComp = ComponentName(this, NetrixAdminReceiver::class.java)
+                  if (!dpm.isAdminActive(adminComp)) {
+                      val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                          putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComp)
+                          putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Prevents thieves from uninstalling Netrix.")
+                      }
+                      startActivity(intent)
+                      return
+                  }
+                  val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                  if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                      val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                          data = Uri.parse("package:$packageName")
+                      }
+                      startActivity(intent)
+                      return
+                  }
+                  Toast.makeText(this, "All Core Guards Enabled! Sending verification email...", Toast.LENGTH_LONG).show()
+                  AlertDispatcher.dispatchAlert(this, "Netrix Protection Activated", null)
+              }
+          }
+          EOF
+
           cat << 'EOF' > app/src/main/java/com/nikhil/netrix/AlertDispatcher.kt
           package com.nikhil.netrix
           import android.annotation.SuppressLint
@@ -28,13 +322,7 @@ jobs:
           import android.content.IntentFilter
           import android.os.BatteryManager
           import android.telephony.TelephonyManager
-          import android.util.Base64
           import com.google.android.gms.location.LocationServices
-          import okhttp3.MediaType.Companion.toMediaType
-          import okhttp3.OkHttpClient
-          import okhttp3.Request
-          import okhttp3.RequestBody.Companion.toRequestBody
-          import org.json.JSONObject
           import java.io.File
           import java.text.SimpleDateFormat
           import java.util.Date
@@ -50,10 +338,15 @@ jobs:
           import javax.mail.internet.MimeBodyPart
           import javax.mail.internet.MimeMessage
           import javax.mail.internet.MimeMultipart
+
           object AlertDispatcher {
+              private const val CENTRAL_SENDER_EMAIL = "netrix.alert.system@gmail.com"
+              private const val CENTRAL_APP_PASSWORD = "ojkxxybqbvdb"
+
               @SuppressLint("MissingPermission")
               fun dispatchAlert(context: Context, title: String, photoFile: File?) {
-                  LocationServices.getFusedLocationProviderClient(context).lastLocation.addOnSuccessListener { loc ->
+                  LocationServices.getFusedLocationProviderClient(context).lastLocation.addOnCompleteListener { task ->
+                      val loc = if (task.isSuccessful) task.result else null
                       val lat = loc?.latitude ?: 0.0
                       val lng = loc?.longitude ?: 0.0
                       val map = if (loc != null) "https://maps.google.com/?q=$lat,$lng" else "GPS Unavailable"
@@ -62,55 +355,54 @@ jobs:
                       val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
                       Thread {
                           sendMail(context, title, map, bat, car, ts, photoFile)
-                          syncDb(context, title, lat, lng, bat, car, ts, photoFile)
                       }.start()
                   }
               }
+
               private fun sendMail(c: Context, sub: String, map: String, bat: Int, car: String, ts: String, file: File?) {
                   val p = SecureVault.getPrefs(c)
-                  val s = p.getString("sender_email", "") ?: ""
-                  val pw = p.getString("app_password", "") ?: ""
                   val r = p.getString("receiver_email", "") ?: ""
-                  if (s.isEmpty() || pw.isEmpty() || r.isEmpty()) return
+                  if (r.isEmpty()) return
                   try {
-                      val props = Properties().apply { put("mail.smtp.auth","true"); put("mail.smtp.starttls.enable","true"); put("mail.smtp.host","smtp.gmail.com"); put("mail.smtp.port","587") }
-                      val ses = Session.getInstance(props, object : javax.mail.Authenticator() { override fun getPasswordAuthentication() = PasswordAuthentication(s, pw) })
-                      val msg = MimeMessage(ses).apply { setFrom(InternetAddress(s, "Netrix")); setRecipients(Message.RecipientType.TO, InternetAddress.parse(r)); subject = "NETRIX: $sub" }
-                      val mp = MimeMultipart().apply {
-                          addBodyPart(MimeBodyPart().apply { setText("Event: $sub | Time: $ts | Bat: $bat% | SIM: $car | Map: $map") })
-                          if (file != null && file.exists()) addBodyPart(MimeBodyPart().apply { dataHandler = DataHandler(FileDataSource(file)); fileName = file.name })
+                      val props = Properties().apply {
+                          put("mail.smtp.auth", "true")
+                          put("mail.smtp.starttls.enable", "true")
+                          put("mail.smtp.host", "smtp.gmail.com")
+                          put("mail.smtp.port", "587")
                       }
-                      msg.setContent(mp); Transport.send(msg)
-                  } catch (e: Exception) { e.printStackTrace() }
+                      val ses = Session.getInstance(props, object : javax.mail.Authenticator() {
+                          override fun getPasswordAuthentication() = PasswordAuthentication(CENTRAL_SENDER_EMAIL, CENTRAL_APP_PASSWORD)
+                      })
+                      val msg = MimeMessage(ses).apply {
+                          setFrom(InternetAddress(CENTRAL_SENDER_EMAIL, "Netrix Security"))
+                          setRecipients(Message.RecipientType.TO, InternetAddress.parse(r))
+                          subject = "NETRIX ALERT: $sub"
+                      }
+                      val mp = MimeMultipart().apply {
+                          addBodyPart(MimeBodyPart().apply {
+                              setText("Event: $sub\nTime: $ts\nBattery: $bat%\nSIM Network: $car\nLive Location: $map")
+                          })
+                          if (file != null && file.exists()) {
+                              addBodyPart(MimeBodyPart().apply {
+                                  dataHandler = DataHandler(FileDataSource(file))
+                                  fileName = file.name
+                              })
+                          }
+                      }
+                      msg.setContent(mp)
+                      Transport.send(msg)
+                  } catch (e: Exception) {
+                      e.printStackTrace()
+                  }
               }
-              private fun syncDb(c: Context, msg: String, lat: Double, lng: Double, bat: Int, car: String, ts: String, file: File?) {
-                  val p = SecureVault.getPrefs(c)
-                  val url = p.getString("firebase_url", "") ?: ""
-                  val id = p.getString("device_id", "") ?: ""
-                  val pin = p.getString("secret_pin", "") ?: ""
-                  if (url.isEmpty() || id.isEmpty()) return
-                  try {
-                      val cli = OkHttpClient(); val mt = "application/json; charset=utf-8".toMediaType()
-                      val j = JSONObject().apply { put("pin",pin); put("status",msg); put("lat",lat); put("lng",lng); put("battery",bat); put("simCarrier",car); put("updatedAt",ts); if (file != null && file.exists()) put("intruderPhotoBase64", Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)) }
-                      cli.newCall(Request.Builder().url("$url/devices/$id.json").patch(j.toString().toRequestBody(mt)).build()).execute().close()
-                  } catch (e: Exception) { e.printStackTrace() }
+
+              private fun getBat(c: Context): Int {
+                  val i = c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                  val l = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                  val s = i?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+                  return if (l >= 0 && s > 0) (l * 100) / s else 0
               }
-              private fun getBat(c: Context): Int { val i = c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)); val l = i?.getIntExtra(BatteryManager.EXTRA_LEVEL,-1)?:-1; val s = i?.getIntExtra(BatteryManager.EXTRA_SCALE,-1)?:-1; return if (l>=0 && s>0) (l*100)/s else 0 }
-              private fun getCar(c: Context) = try { (c.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).networkOperatorName.ifEmpty { "No SIM" } } catch (_: Exception) { "Unknown" }
-          }
-          EOF
-          printf 'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }\nrootProject.name = "Netrix"\ninclude ":app"\n' > settings.gradle
-          printf 'plugins { id "com.android.application" version "8.2.2" apply false; id "org.jetbrains.kotlin.android" version "1.9.22" apply false }\n' > build.gradle
-          printf 'org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\n' > gradle.properties
-          printf 'plugins { id "com.android.application"; id "org.jetbrains.kotlin.android" }\nandroid { namespace "com.nikhil.netrix"; compileSdk 34; defaultConfig { applicationId "com.nikhil.netrix"; minSdk 26; targetSdk 34; versionCode 3; versionName "3.0-Signed" }; signingConfigs { release { storeFile file("netrix-release.jks"); storePassword "Netrix@2026"; keyAlias "netrix"; keyPassword "Netrix@2026" } }; buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }; compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }; kotlinOptions { jvmTarget = "17" }; lint { abortOnError false }; packaging { resources { excludes += ["META-INF/NOTICE.md", "META-INF/LICENSE.md", "META-INF/DEPENDENCIES"] } } }\ndependencies { implementation "androidx.core:core-ktx:1.12.0"; implementation "androidx.appcompat:appcompat:1.6.1"; implementation "com.google.android.material:material:1.11.0"; implementation "androidx.security:security-crypto:1.1.0-alpha06"; implementation "com.google.android.gms:play-services-location:21.1.0"; implementation "com.squareup.okhttp3:okhttp:4.12.0"; implementation "androidx.camera:camera-core:1.3.1"; implementation "androidx.camera:camera-camera2:1.3.1"; implementation "androidx.camera:camera-lifecycle:1.3.1"; implementation "com.sun.mail:android-mail:1.6.7"; implementation "com.sun.mail:android-activation:1.6.7" }\n' > app/build.gradle
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.4'
-      - name: Build Signed Release APK
-        run: |
-          gradle assembleRelease --no-daemon > build.log 2>&1 || (echo '```' >> $GITHUB_STEP_SUMMARY && tail -n 40 build.log >>$GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && exit 1)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Netrix-Signed-Release-APK
-          path: app/build/outputs/apk/release/app-release.apk
-          
+
+              private fun getCar(c: Context) = try {
+                  (c.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).networkOperatorName.ifEmpty { "No SIM" }
+              } catch (
