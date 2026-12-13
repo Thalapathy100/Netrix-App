@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Auto-Organize Flat Files
+      - name: Auto-Organize & Patch Files
         run: |
           mkdir -p app/src/main/java/com/nikhil/netrix
           mkdir -p app/src/main/res/layout
@@ -22,6 +22,15 @@ jobs:
           mv activity_*.xml app/src/main/res/layout/ 2>/dev/null || true
           mv accessibility_config.xml device_admin_policies.xml app/src/main/res/xml/ 2>/dev/null || true
           mv proguard-rules.pro app/ 2>/dev/null || true
+
+          # Fix broken multiline string in AlertDispatcher.kt
+          python3 -c '
+          p = "app/src/main/java/com/nikhil/netrix/AlertDispatcher.kt"
+          txt = open(p).read()
+          old = """val bodyText = "NETRIX SECURITY REPORT\n" +\n                    "----------------------------------------\n" +\n                    "Event: $subjectText\n" +\n                    "Time: $timestamp\n" +\n                    "Battery: $battery%\n" +\n                    "Active Carrier: $carrier\n" +\n                    "Live Location: $mapLink\""""
+          new = """val bodyText = "NETRIX SECURITY REPORT\\nEvent: $subjectText\\nTime: $timestamp\\nBattery: $battery%\\nActive Carrier: $carrier\\nLive Location: $mapLink\""""
+          open(p, "w").write(txt.replace(old, new))
+          '
 
           printf 'rootProject.name = "Netrix"\ninclude ":app"\n' > settings.gradle
 
