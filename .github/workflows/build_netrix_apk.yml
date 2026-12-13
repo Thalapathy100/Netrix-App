@@ -93,7 +93,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.4'
-      - run: gradle assembleDebug --no-daemon
+      - name: Build Debug APK
+        run: |
+          gradle assembleDebug --no-daemon > build.log 2>&1 || (echo '```' >> $GITHUB_STEP_SUMMARY && tail -n 40 build.log >>$GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && exit 1)
       - uses: actions/upload-artifact@v4
         with:
           name: Netrix-Debug-APK
