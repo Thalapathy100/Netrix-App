@@ -11,32 +11,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Auto-Organize Flat Files into Android Structure
+      - name: Auto-Organize Flat Files
         run: |
           mkdir -p app/src/main/java/com/nikhil/netrix
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/xml
 
-          # Move Kotlin files
           mv *.kt app/src/main/java/com/nikhil/netrix/ 2>/dev/null || true
-
-          # Move Manifest & XMLs
           mv AndroidManifest.xml app/src/main/ 2>/dev/null || true
           mv activity_*.xml app/src/main/res/layout/ 2>/dev/null || true
           mv accessibility_config.xml device_admin_policies.xml app/src/main/res/xml/ 2>/dev/null || true
           mv proguard-rules.pro app/ 2>/dev/null || true
 
-          # Write exact root build.gradle & app/build.gradle
+          printf 'rootProject.name = "Netrix"\ninclude ":app"\n' > settings.gradle
+
           cat << 'EOF' > build.gradle
           buildscript {
-              repositories { google(); mavenCentral() }
+              repositories {
+                  google()
+                  mavenCentral()
+              }
               dependencies {
                   classpath 'com.android.tools.build:gradle:8.2.2'
                   classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22'
               }
           }
           allprojects {
-              repositories { google(); mavenCentral() }
+              repositories {
+                  google()
+                  mavenCentral()
+              }
           }
           EOF
 
@@ -55,21 +59,17 @@ jobs:
                   versionCode 3
                   versionName "3.0-Hardened"
               }
-              buildTypes {
-                  debug { minifyEnabled false }
-                  release {
-                      minifyEnabled true
-                      shrinkResources true
-                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-                  }
-              }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }
-              kotlinOptions { jvmTarget = '17' }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
               packaging {
-                  resources { excludes += ['META-INF/NOTICE.md', 'META-INF/LICENSE.md'] }
+                  resources {
+                      excludes += ['META-INF/NOTICE.md', 'META-INF/LICENSE.md']
+                  }
               }
           }
           dependencies {
