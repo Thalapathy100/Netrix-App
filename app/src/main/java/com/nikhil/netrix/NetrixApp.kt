@@ -18,6 +18,8 @@ import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
+import android.location.Location
+import android.location.LocationManager
 import android.media.ImageReader
 import android.os.BatteryManager
 import android.os.Build
@@ -38,6 +40,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -186,57 +189,73 @@ object AlertDispatcher {
     }
 
     @SuppressLint("MissingPermission")
-    fun dispatchAlert(c: Context, title: String, photo: File?) {
-        LocationServices.getFusedLocationProviderClient(c).lastLocation.addOnCompleteListener { task ->
-            val loc = if (task.isSuccessful) task.result else null
-            val map = if (loc != null) "https://maps.google.com/?q=${loc.latitude},${loc.longitude}" else "GPS Unavailable"
-            val bi = c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            val level = bi?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
-            val scale = bi?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-            val bat = if (scale > 0) (level * 100) / scale else 0
-            val tm = c.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-            val sim = try {
-                if (tm.networkOperatorName.isNullOrEmpty()) "No SIM" else tm.networkOperatorName
-            } catch (_: Exception) {
-                "Unknown"
-            }
-            val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
-            Thread {
-                val r = c.getSharedPreferences("netrix_prefs", Context.MODE_PRIVATE).getString("receiver_email", "") ?: ""
-                if (r.isEmpty()) return@Thread
-                try {
-                    val p = Properties()
-                    p["mail.smtp.auth"] = "true"
-                    p["mail.smtp.starttls.enable"] = "true"
-                    p["mail.smtp.host"] = "smtp.gmail.com"
-                    p["mail.smtp.port"] = "587"
-                    val ses = Session.getInstance(p, object : Authenticator() {
-                        override fun getPasswordAuthentication(): PasswordAuthentication {
-                            return PasswordAuthentication(SENDER, PASS)
-                        }
-                    })
-                    val msg = MimeMessage(ses)
-                    msg.setFrom(InternetAddress(SENDER, "Netrix Security"))
-                    msg.setRecipients(Message.RecipientType.TO, InternetAddress.parse(r))
-                    msg.subject = "NETRIX ALERT: $title"
-                    val mp = MimeMultipart()
-                    val camNote = if (photo != null && photo.exists()) "Attached (Front Camera)" else "Unavailable"
-                    val body = MimeBodyPart()
-                    body.setText("Event: $title\nTime: $ts\nBattery: $bat%\nSIM: $sim\nSelfie: $camNote\nLocation: $map")
-                    mp.addBodyPart(body)
-                    if (photo != null && photo.exists()) {
-                        val att = MimeBodyPart()
-                        att.attachFile(photo)
-                        mp.addBodyPart(att)
-                    }
-                    msg.setContent(mp)
-                    Transport.send(msg)
-                    toast(c, "Selfie + Alert Sent to $r!")
-                } catch (e: Exception) {
-                    toast(c, "Mail Error: ${e.message}")
-                }
-            }.start()
+    private fun fallbackLoc(c: Context): Location? {
+        return try {
+            val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+        } catch (_: Exception) {
+            null
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun dispatchAlert(c: Context, title: String, photo: File?) {
+        val client = LocationServices.getFusedLocationProviderClient(c)
+        client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).addOnCompleteListener { task ->
+            val loc = (if (task.isSuccessful) task.result else null) ?: fallbackLoc(c)
+            val map = if (loc != null) "https://maps.google.com/?q=${loc.latitude},${loc.longitude}" else "GPS Unavailable (Enable Location)"
+            sendMail(c, title, photo, map)
+        }
+    }
+
+    private fun sendMail(c: Context, title: String, photo: File?, map: String) {
+        val bi = c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = bi?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
+        val scale = bi?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val bat = if (scale > 0) (level * 100) / scale else 0
+        val tm = c.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+        val sim = try {
+            if (tm.networkOperatorName.isNullOrEmpty()) "No SIM" else tm.networkOperatorName
+        } catch (_: Exception) {
+            "Unknown"
+        }
+        val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+        Thread {
+            val r = c.getSharedPreferences("netrix_prefs", Context.MODE_PRIVATE).getString("receiver_email", "") ?: ""
+            if (r.isEmpty()) return@Thread
+            try {
+                val p = Properties()
+                p["mail.smtp.auth"] = "true"
+                p["mail.smtp.starttls.enable"] = "true"
+                p["mail.smtp.host"] = "smtp.gmail.com"
+                p["mail.smtp.port"] = "587"
+                val ses = Session.getInstance(p, object : Authenticator() {
+                    override fun getPasswordAuthentication(): PasswordAuthentication {
+                        return PasswordAuthentication(SENDER, PASS)
+                    }
+                })
+                val msg = MimeMessage(ses)
+                msg.setFrom(InternetAddress(SENDER, "Netrix Security"))
+                msg.setRecipients(Message.RecipientType.TO, InternetAddress.parse(r))
+                msg.subject = "NETRIX ALERT: $title"
+                val mp = MimeMultipart()
+                val camNote = if (photo != null && photo.exists()) "Attached (Front Camera)" else "Unavailable"
+                val body = MimeBodyPart()
+                body.setText("Event: $title\nTime: $ts\nBattery: $bat%\nSIM: $sim\nSelfie: $camNote\nLocation: $map")
+                mp.addBodyPart(body)
+                if (photo != null && photo.exists()) {
+                    val att = MimeBodyPart()
+                    att.attachFile(photo)
+                    mp.addBodyPart(att)
+                }
+                msg.setContent(mp)
+                Transport.send(msg)
+                toast(c, "Selfie + Location Sent to $r!")
+            } catch (e: Exception) {
+                toast(c, "Mail Error: ${e.message}")
+            }
+        }.start()
     }
 }
 
@@ -270,7 +289,7 @@ class MainActivity : AppCompatActivity() {
             }
             prefs.edit().putString("alt_phone", p).putString("receiver_email", e).putString("secret_pin", pin).putBoolean("shield_active", true).apply()
             updateUI()
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_PHONE_STATE), 101)
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.READ_PHONE_STATE), 101)
             val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
             val comp = ComponentName(this, NetrixAdminReceiver::class.java)
             if (!dpm.isAdminActive(comp)) {
@@ -289,8 +308,8 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             prefs.edit().putString("receiver_email", e).apply()
-            Toast.makeText(this, "Capturing selfie & sending to $e...", Toast.LENGTH_SHORT).show()
-            AlertDispatcher.triggerWithSelfie(this, "Test Selfie Alert - Netrix Shield")
+            Toast.makeText(this, "Capturing selfie + GPS & sending to $e...", Toast.LENGTH_SHORT).show()
+            AlertDispatcher.triggerWithSelfie(this, "Test Selfie + GPS Alert - Netrix Shield")
         }
     }
 }
