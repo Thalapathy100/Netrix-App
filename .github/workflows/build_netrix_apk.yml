@@ -107,6 +107,8 @@ jobs:
           import android.content.IntentFilter
           import android.os.BatteryManager
           import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
           import android.os.Parcelable
           import android.os.UserHandle
           import android.telephony.TelephonyManager
@@ -138,7 +140,13 @@ jobs:
 
           object AlertDispatcher {
               private const val SENDER = "netrix.alert.system@gmail.com"
-              private const val PASS = "ojkxxybqbvdb"
+              private const val PASS = "aunuojkxxybqbvdb"
+
+              private fun toast(c: Context, msg: String) {
+                  Handler(Looper.getMainLooper()).post {
+                      Toast.makeText(c.applicationContext, msg, Toast.LENGTH_LONG).show()
+                  }
+              }
 
               @SuppressLint("MissingPermission")
               fun dispatchAlert(context: Context, title: String) {
@@ -173,7 +181,10 @@ jobs:
                               msg.subject = "NETRIX ALERT: $title"
                               msg.setText("Event: $title\nTime: $ts\nBattery: $bat%\nSIM Network: $sim\nLive Location: $map")
                               Transport.send(msg)
-                          } catch (e: Exception) { e.printStackTrace() }
+                              toast(context, "Email Sent to $r!")
+                          } catch (e: Exception) {
+                              toast(context, "Mail Error: ${e.message}")
+                          }
                       }.start()
                   }
               }
@@ -218,7 +229,6 @@ jobs:
                           adminIntent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, comp)
                           startActivity(adminIntent)
                       }
-                      Toast.makeText(this, "Netrix Activated! Sending test email...", Toast.LENGTH_SHORT).show()
                       AlertDispatcher.dispatchAlert(this, "Netrix Protection Activated")
                   }
 
@@ -250,7 +260,7 @@ jobs:
           plugins { id "com.android.application"; id "org.jetbrains.kotlin.android" }
           android {
               namespace "com.nikhil.netrix"; compileSdk 34
-              defaultConfig { applicationId "com.nikhil.netrix"; minSdk 26; targetSdk 34; versionCode 5; versionName "5.0-Clean" }
+              defaultConfig { applicationId "com.nikhil.netrix"; minSdk 26; targetSdk 34; versionCode 7; versionName "7.0-Live" }
               signingConfigs { release { storeFile file("netrix-release.jks"); storePassword "Netrix@2026"; keyAlias "netrix"; keyPassword "Netrix@2026" } }
               buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
               compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
