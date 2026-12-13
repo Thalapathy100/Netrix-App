@@ -285,7 +285,7 @@ jobs:
           gradle-version: '8.4'
       - name: Build User-Ready Signed Release APK
         run: |
-          gradle assembleRelease --no-daemon > build.log 2>&1 || (echo '```' >> $GITHUB_STEP_SUMMARY && tail -n 40 build.log >>$GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && exit 1)
+          gradle assembleRelease --no-daemon > build.log 2>&1 || (echo '```' >> $GITHUB_STEP_SUMMARY && grep -E "e: \vert{}\.kt:" build.log \vert{} head -n 30 >> $GITHUB_STEP_SUMMARY && echo '```' >> $GITHUB_STEP_SUMMARY && exit 1)
       - uses: actions/upload-artifact@v4
         with:
           name: Netrix-UserReady-APK
