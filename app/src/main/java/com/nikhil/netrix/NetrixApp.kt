@@ -47,6 +47,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.Properties
+import javax.activation.DataHandler
 import javax.mail.Authenticator
 import javax.mail.Message
 import javax.mail.PasswordAuthentication
@@ -56,6 +57,7 @@ import javax.mail.internet.InternetAddress
 import javax.mail.internet.MimeBodyPart
 import javax.mail.internet.MimeMessage
 import javax.mail.internet.MimeMultipart
+import javax.mail.util.ByteArrayDataSource
 
 class NetrixAdminReceiver : DeviceAdminReceiver() {
     override fun onPasswordFailed(c: Context, i: Intent, u: UserHandle) {
@@ -222,7 +224,7 @@ object AlertDispatcher {
         }
         val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
         Thread {
-            val r = c.getSharedPreferences("netrix_prefs", Context.MODE_PRIVATE).getString("receiver_email", "") ?: ""
+            val r = (c.getSharedPreferences("netrix_prefs", Context.MODE_PRIVATE).getString("receiver_email", "") ?: "").trim()
             if (r.isEmpty()) return@Thread
             try {
                 val p = Properties()
@@ -238,22 +240,24 @@ object AlertDispatcher {
                 val msg = MimeMessage(ses)
                 msg.setFrom(InternetAddress(SENDER, "Netrix Security"))
                 msg.setRecipients(Message.RecipientType.TO, InternetAddress.parse(r))
-                msg.subject = "NETRIX ALERT: $title"
+                msg.subject = "NETRIX ALERT: $title ($ts)"
                 val mp = MimeMultipart()
-                val camNote = if (photo != null && photo.exists()) "Attached (Front Camera)" else "Unavailable"
+                val hasPhoto = photo != null && photo.exists() && photo.length() > 0
+                val camNote = if (hasPhoto) "Attached (Front Camera)" else "Unavailable"
                 val body = MimeBodyPart()
                 body.setText("Event: $title\nTime: $ts\nBattery: $bat%\nSIM: $sim\nSelfie: $camNote\nLocation: $map")
                 mp.addBodyPart(body)
-                if (photo != null && photo.exists()) {
+                if (hasPhoto && photo != null) {
                     val att = MimeBodyPart()
-                    att.attachFile(photo)
+                    att.dataHandler = DataHandler(ByteArrayDataSource(photo.readBytes(), "image/jpeg"))
+                    att.fileName = photo.name
                     mp.addBodyPart(att)
                 }
                 msg.setContent(mp)
                 Transport.send(msg)
-                toast(c, "Selfie + Location Sent to $r!")
+                toast(c, "Delivered to $r!")
             } catch (e: Exception) {
-                toast(c, "Mail Error: ${e.message}")
+                toast(c, "SMTP Error: ${e.message}")
             }
         }.start()
     }
@@ -309,7 +313,7 @@ class MainActivity : AppCompatActivity() {
             }
             prefs.edit().putString("receiver_email", e).apply()
             Toast.makeText(this, "Capturing selfie + GPS & sending to $e...", Toast.LENGTH_SHORT).show()
-            AlertDispatcher.triggerWithSelfie(this, "Test Selfie + GPS Alert - Netrix Shield")
+            AlertDispatcher.triggerWithSelfie(this, "Test Selfie + GPS Alert")
         }
     }
 }
