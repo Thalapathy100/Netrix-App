@@ -12,7 +12,7 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Build Clean Self-Contained Netrix Project
+      - name: Setup Clean Netrix App
         run: |
           rm -rf app
           mkdir -p app/src/main/java/com/nikhil/netrix app/src/main/res/layout app/src/main/res/xml
@@ -25,12 +25,8 @@ jobs:
               <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-              <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
               <uses-permission android:name="android.permission.SEND_SMS" />
-              <uses-permission android:name="android.permission.RECEIVE_SMS" />
               <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
               <application android:allowBackup="false" android:label="Netrix" android:theme="@style/Theme.AppCompat.NoActionBar">
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
@@ -78,7 +74,7 @@ jobs:
                       android:hint="+91XXXXXXXXXX" android:inputType="phone" android:paddingHorizontal="14dp"
                       android:textColor="#FFFFFF" android:textColorHint="#64748B" />
                   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                      android:text="2. Your Gmail ID (For Intruder Selfie &amp; Map)" android:textColor="#E2E8F0" android:textSize="14sp" android:textStyle="bold" />
+                      android:text="2. Your Gmail ID (For Intruder Alerts &amp; Map)" android:textColor="#E2E8F0" android:textSize="14sp" android:textStyle="bold" />
                   <EditText android:id="@+id/etOwnerEmail" android:layout_width="match_parent" android:layout_height="52dp"
                       android:layout_marginTop="6dp" android:layout_marginBottom="16dp" android:background="#161B22"
                       android:hint="yourname@gmail.com" android:inputType="textEmailAddress" android:paddingHorizontal="14dp"
@@ -103,22 +99,35 @@ jobs:
           package com.nikhil.netrix
           import android.Manifest
           import android.annotation.SuppressLint
-          import android.app.admin.*
-          import android.content.*
-          import android.content.pm.PackageManager
-          import android.net.Uri
-          import android.os.*
-          import android.provider.Settings
+          import android.app.admin.DeviceAdminReceiver
+          import android.app.admin.DevicePolicyManager
+          import android.content.ComponentName
+          import android.content.Context
+          import android.content.Intent
+          import android.content.IntentFilter
+          import android.os.BatteryManager
+          import android.os.Bundle
+          import android.os.Parcelable
+          import android.os.UserHandle
           import android.telephony.TelephonyManager
-          import android.widget.*
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.TextView
+          import android.widget.Toast
           import androidx.appcompat.app.AppCompatActivity
           import androidx.core.app.ActivityCompat
-          import androidx.core.content.ContextCompat
           import com.google.android.gms.location.LocationServices
           import java.text.SimpleDateFormat
-          import java.util.*
-          import javax.mail.*
-          import javax.mail.internet.*
+          import java.util.Date
+          import java.util.Locale
+          import java.util.Properties
+          import javax.mail.Authenticator
+          import javax.mail.Message
+          import javax.mail.PasswordAuthentication
+          import javax.mail.Session
+          import javax.mail.Transport
+          import javax.mail.internet.InternetAddress
+          import javax.mail.internet.MimeMessage
 
           class NetrixAdminReceiver : DeviceAdminReceiver() {
               override fun onPasswordFailed(context: Context, intent: Intent, user: UserHandle) {
@@ -136,27 +145,33 @@ jobs:
                   LocationServices.getFusedLocationProviderClient(context).lastLocation.addOnCompleteListener { task ->
                       val loc = if (task.isSuccessful) task.result else null
                       val map = if (loc != null) "https://maps.google.com/?q=${loc.latitude},${loc.longitude}" else "GPS Unavailable"
-                      val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-                      val bat = ((i?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0) * 100) / (i?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100)
-                      val sim = try { (context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).networkOperatorName.ifEmpty { "No SIM" } } catch (_: Exception) { "Unknown" }
+                      val batIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                      val level = batIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
+                      val scale = batIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+                      val bat = if (scale > 0) (level * 100) / scale else 0
+                      val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+                      val sim = try { if (tm.networkOperatorName.isNullOrEmpty()) "No SIM" else tm.networkOperatorName } catch (_: Exception) { "Unknown" }
                       val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
                       Thread {
-                          val r = context.getSharedPreferences("netrix_prefs", Context.MODE_PRIVATE).getString("receiver_email", "") ?: ""
+                          val prefs = context.getSharedPreferences("netrix_prefs", Context.MODE_PRIVATE)
+                          val r = prefs.getString("receiver_email", "") ?: ""
                           if (r.isEmpty()) return@Thread
                           try {
-                              val props = Properties().apply {
-                                  put("mail.smtp.auth", "true"); put("mail.smtp.starttls.enable", "true")
-                                  put("mail.smtp.host", "smtp.gmail.com"); put("mail.smtp.port", "587")
-                              }
+                              val props = Properties()
+                              props["mail.smtp.auth"] = "true"
+                              props["mail.smtp.starttls.enable"] = "true"
+                              props["mail.smtp.host"] = "smtp.gmail.com"
+                              props["mail.smtp.port"] = "587"
                               val ses = Session.getInstance(props, object : Authenticator() {
-                                  override fun getPasswordAuthentication() = PasswordAuthentication(SENDER, PASS)
+                                  override fun getPasswordAuthentication(): PasswordAuthentication {
+                                      return PasswordAuthentication(SENDER, PASS)
+                                  }
                               })
-                              val msg = MimeMessage(ses).apply {
-                                  setFrom(InternetAddress(SENDER, "Netrix Security"))
-                                  setRecipients(Message.RecipientType.TO, InternetAddress.parse(r))
-                                  subject = "NETRIX ALERT: $title"
-                                  setText("Event: $title\nTime: $ts\nBattery: $bat%\nSIM Network: $sim\nLive Location: $map")
-                              }
+                              val msg = MimeMessage(ses)
+                              msg.setFrom(InternetAddress(SENDER, "Netrix Security"))
+                              msg.setRecipients(Message.RecipientType.TO, InternetAddress.parse(r))
+                              msg.subject = "NETRIX ALERT: $title"
+                              msg.setText("Event: $title\nTime: $ts\nBattery: $bat%\nSIM Network: $sim\nLive Location: $map")
                               Transport.send(msg)
                           } catch (e: Exception) { e.printStackTrace() }
                       }.start()
@@ -197,9 +212,11 @@ jobs:
                       val perms = arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.SEND_SMS, Manifest.permission.READ_PHONE_STATE)
                       ActivityCompat.requestPermissions(this, perms, 101)
                       val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-                      val comp = ComponentName(this, NetrixAdminReceiver::class.java)
-                      if (!dpm.isAdminActive(comp)) {
-                          startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, comp))
+                      val comp: Parcelable = ComponentName(this, NetrixAdminReceiver::class.java)
+                      if (!dpm.isAdminActive(ComponentName(this, NetrixAdminReceiver::class.java))) {
+                          val adminIntent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                          adminIntent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, comp)
+                          startActivity(adminIntent)
                       }
                       Toast.makeText(this, "Netrix Activated! Sending test email...", Toast.LENGTH_SHORT).show()
                       AlertDispatcher.dispatchAlert(this, "Netrix Protection Activated")
